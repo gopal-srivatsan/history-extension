@@ -1,0 +1,15 @@
+{
+  "name": "history-extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A fast, dark, on-demand Chromium history override with browsing flow, local analytics, and optional Groq-powered search.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node --check engine.js && node --check app.js",
+    "test": "node --test tests/*.test.cjs",
+    "verify": "npm run check && npm test"
+  }
+}

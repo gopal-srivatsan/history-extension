@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>History</title>
+<link rel="icon" type="image/svg+xml" href="history-icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><strong>History</strong></div>
+ <nav id="navigation" aria-label="History sections">
+  <button data-view="history" class="active" aria-current="page"><span data-icon="clock"></span>History</button>
+  <button data-view="flow"><span data-icon="route"></span>Browsing flow</button>
+  <button data-view="stats"><span data-icon="chart"></span>Statistics</button>
+  <button data-view="sites"><span data-icon="globe"></span>Sites</button>
+  <button data-view="saved"><span data-icon="star"></span>Saved</button>
+ </nav>
+ <div class="sidebar-footer">
+  <button id="deleteRangeBtn" type="button" class="sidebar-action danger-nav"><span data-icon="trash"></span><span>Delete history</span></button>
+  <button id="settingsBtn" type="button" class="sidebar-settings"><span data-icon="sliders"></span><span>Settings</span></button>
+ </div>
+ <div id="sidebarResizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" tabindex="0"></div>
+</aside>
+<main>
+ <section id="library">
+  <div class="search-row">
+   <div class="searchbox"><span data-icon="search"></span><input id="query" type="search" placeholder="Search titles or URLs…" autocomplete="off" aria-label="Search history" autofocus><kbd>/</kbd></div>
+   <div class="controls search-controls">
+    <button id="filterToggle" class="subtle" aria-expanded="false" aria-controls="filterPanel">Filter</button>
+    <select id="range" aria-label="Date range"><option value="all">All history</option><option value="today">Today</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option><option value="custom">Custom range</option></select>
+    <button id="export" class="subtle">Export JSON</button>
+   </div>
+  </div>
+  <div class="search-options">
+   <div class="search-options-left">
+    <label class="smart-toggle"><input id="smart" type="checkbox"><span class="switch"></span><span data-icon="spark"></span><b>Smart search</b></label>
+    <label class="mode-pill" id="memoryToggle" hidden><input id="memoryMode" type="checkbox"><span>What was I looking for?</span></label>
+    <button id="aiEnable" class="subtle compact-btn" hidden>AI settings</button>
+    <span id="searchhint">Browser text search</span>
+    <button id="aiRetry" type="button" class="subtle compact-btn inline-retry" hidden>Retry</button>
+   </div>
+   <div class="search-options-right">
+    <button id="selectToggle" type="button" class="subtle compact-btn" aria-pressed="false">Select</button>
+    <div id="libraryStatus" class="status inline-status" role="status"></div>
+   </div>
+  </div>
+  <div id="bulkBar" class="bulk-bar" hidden>
+   <div class="bulk-left">
+    <span id="bulkCount" class="bulk-count">0 selected</span>
+    <span class="bulk-hint">Shift-click for range</span>
+   </div>
+   <div class="controls">
+    <button type="button" id="bulkSelectAll" class="subtle compact-btn">Select all</button>
+    <button type="button" id="bulkClearSel" class="subtle compact-btn">Clear</button>
+    <button type="button" id="bulkDelete" class="subtle danger-subtle compact-btn" disabled>Delete selected</button>
+    <button type="button" id="bulkDone" class="primary compact-btn">Done</button>
+   </div>
+  </div>
+  <div class="filter-panel" id="filterPanel" hidden>
+   <div class="filter-grid">
+    <label class="filter-field">Site<input id="fSite" type="text" list="fSiteList" placeholder="Any site" autocomplete="off"><datalist id="fSiteList"></datalist></label>
+    <label class="filter-field">Topic<select id="fTopic"><option value="any">Any topic</option></select></label>
+    <label class="filter-field">Time of day<select id="fTime"><option value="any">Any time</option><option value="morning">Morning · 06–12</option><option value="afternoon">Afternoon · 12–18</option><option value="evening">Evening · 18–24</option><option value="night">Night · 00–06</option></select></label>
+    <label class="filter-field">Day type<select id="fDayType"><option value="any">Any day</option><option value="weekday">Weekdays</option><option value="weekend">Weekends</option></select></label>
+    <label class="filter-field">Visit count<select id="fFreq"><option value="any">Any count</option><option value="repeat">Revisited (2+)</option><option value="single">Single visit</option></select></label>
+    <label class="filter-field">Page type<select id="fUrlKind"><option value="any">All pages</option><option value="search">Search queries only</option><option value="nosearch">Exclude searches</option></select></label>
+    <label class="filter-field">Saved status<select id="fSaved"><option value="any">Any status</option><option value="only">Saved only</option><option value="exclude">Unsaved only</option></select></label>
+    <label class="filter-field">Sort order<select id="fSort"><option value="default">Default</option><option value="oldest">Oldest first</option><option value="visited">Most visited</option></select></label>
+   </div>
+   <div class="filter-foot">
+    <span id="filterMeta" class="muted">Filters apply to loaded results.</span>
+    <div class="controls"><button type="button" id="filterReset" class="subtle compact-btn">Reset filters</button><button type="button" id="filterDone" class="subtle compact-btn">Done</button></div>
+   </div>
+  </div>
+  <div id="activeChips" class="chip-row" hidden></div>
+  <div class="date-controls" id="customDates" hidden><label>From <input type="date" id="from"></label><label>Through <input type="date" id="through"></label><label class="check-row inline-check"><input type="checkbox" id="libSpecifyTime"><span>Specify time</span></label><button id="applyDates" class="subtle">Apply</button></div>
+  <div id="list"></div>
+  <div id="moreSentinel" class="more-sentinel" hidden>
+   <div id="moreLoader" class="more-loader" hidden aria-live="polite"><span class="loader-dot"></span><span class="loader-dot"></span><span class="loader-dot"></span><span>Loading older pages…</span></div>
+   <button id="more" class="more" hidden>Load older pages</button>
+  </div>
+ </section>
+
+ <section id="flow" hidden>
+  <div class="toolbar compact-toolbar">
+   <div id="flowStatus" class="status inline-status" role="status"></div>
+   <div class="controls flow-toolbar">
+    <button id="prevDay" class="subtle" aria-label="Previous day">←</button>
+    <input id="flowDate" type="date" aria-label="Flow date">
+    <button id="nextDay" class="subtle" aria-label="Next day">→</button>
+    <div class="menu-anchor">
+     <button id="flowToolsBtn" class="subtle" aria-expanded="false" aria-controls="flowToolsMenu">Tools ▾</button>
+     <div id="flowToolsMenu" class="menu-popover" role="menu" hidden>
+      <button type="button" id="refineFlow" role="menuitem">Describe activity with Groq</button>
+      <button type="button" id="roastFlow" role="menuitem">Roast my day (Groq)</button>
+      <button type="button" id="replayFlow" role="menuitem">Time-travel replay</button>
+      <button type="button" id="rabbitFlow" role="menuitem">Find rabbit holes</button>
+      <hr>
+      <div id="flowMenuNoKey" class="menu-hint" hidden>No Groq key — local grouping works offline.</div>
+      <button type="button" id="flowAISettings" role="menuitem">AI settings</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <div id="flowErrorBar" class="error-banner" hidden><span id="flowErrorText"></span><div class="controls"><button type="button" id="flowRetryBtn" class="subtle compact-btn">Try again</button><button type="button" id="flowErrorDismiss" class="icon-button" aria-label="Dismiss error">×</button></div></div>
+  <div id="roastBanner" class="roast-banner" hidden><p id="roastText"></p><button type="button" id="roastDismiss" class="icon-button" aria-label="Dismiss summary">×</button></div>
+  <div id="flowModeBar" class="chip-row" hidden><button id="resetFlow" class="subtle compact-btn" hidden>Show local grouping</button><button id="clearRabbit" class="subtle compact-btn" hidden>Show all groups</button></div>
+  <div id="flowList"></div>
+ </section>
+
+ <section id="stats" hidden>
+  <div class="toolbar compact-toolbar">
+   <div id="statsStatus" class="status inline-status" role="status"></div>
+   <div class="controls">
+    <select id="statsRange" aria-label="Statistics period"><option value="month">Last 30 days</option><option value="week">Last 7 days</option><option value="year">This year</option><option value="all">All history</option><option value="custom">Custom range</option></select>
+    <button id="compareToggle" class="subtle" aria-pressed="false">Compare</button>
+    <button id="calculate" class="primary">Calculate</button>
+    <button id="cancelStats" class="subtle" hidden>Cancel</button>
+   </div>
+  </div>
+  <div class="date-controls" id="statsDates" hidden><label>From <input type="date" id="statsFrom"></label><label>Through <input type="date" id="statsThrough"></label><label class="check-row inline-check"><input type="checkbox" id="statsSpecifyTime"><span>Specify time</span></label></div>
+  <div id="statsContent"></div>
+ </section>
+</main>
+
+<dialog id="settingsDialog" aria-label="Settings">
+ <div class="settings-shell">
+  <aside class="settings-nav">
+   <h2>Settings</h2>
+   <div id="settingsTabs" class="settings-tabs" role="tablist">
+    <button type="button" data-tab="general" class="active" role="tab" aria-selected="true">General</button>
+    <button type="button" data-tab="flow" role="tab" aria-selected="false">Browsing flow</button>
+    <button type="button" data-tab="stats" role="tab" aria-selected="false">Statistics</button>
+    <button type="button" data-tab="ai" role="tab" aria-selected="false">AI &amp; Groq</button>
+    <button type="button" data-tab="appearance" role="tab" aria-selected="false">Appearance</button>
+   </div>
+  </aside>
+  <div class="settings-body">
+   <div class="settings-head">
+    <h3 id="settingsSectionTitle">General</h3>
+    <div class="controls">
+     <span id="settingsSaved" class="saved-indicator" role="status"></span>
+     <button type="button" id="settingsClose" class="icon-button" aria-label="Close settings">×</button>
+    </div>
+   </div>
+   <div class="settings-scroll">
+    <section data-pane="general" class="settings-pane">
+     <div class="setting-row"><div><b>Default view</b><span>Page shown when opening History</span></div><select data-setting="defaultView"><option value="history">History</option><option value="flow">Browsing flow</option><option value="stats">Statistics</option><option value="sites">Sites</option><option value="saved">Saved</option></select></div>
+     <div class="setting-row"><div><b>Default date range</b><span>Initial range for History, Sites and Saved</span></div><select data-setting="defaultRange"><option value="all">All history</option><option value="today">Today</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option></select></div>
+     <div class="setting-row"><div><b>Pages per load</b><span>Results fetched per pagination batch</span></div><select data-setting="pageSize" data-type="num"><option value="50">50</option><option value="100">100</option><option value="200">200</option><option value="500">500</option></select></div>
+     <div class="setting-row"><div><b>Time format</b><span>Clock format next to results and replays</span></div><select data-setting="timeFormat"><option value="auto">System default</option><option value="12h">12-hour</option><option value="24h">24-hour</option></select></div>
+     <div class="setting-row"><div><b>Time position</b><span>Place timestamps on the left or right of entries</span></div><select data-setting="timePosition"><option value="right">Right</option><option value="left">Left</option></select></div>
+     <div class="setting-row"><div><b>Show site icons</b><span>Use browser favicon cache with fallback</span></div><label class="toggle-switch"><input type="checkbox" data-setting="showFavicons"><span class="switch"></span></label></div>
+     <div class="setting-row"><div><b>Open links in new tab</b><span>Keep History open when clicking pages</span></div><label class="toggle-switch"><input type="checkbox" data-setting="openLinksInNewTab"><span class="switch"></span></label></div>
+     <div class="setting-row"><div><b>Start with Smart search on</b><span>Enable relevance expansion automatically</span></div><label class="toggle-switch"><input type="checkbox" data-setting="smartSearchDefault"><span class="switch"></span></label></div>
+     <div class="setting-row"><div><b>Start with Memory mode on</b><span>Default to “What was I looking for?” inside Smart search</span></div><label class="toggle-switch"><input type="checkbox" data-setting="memoryModeDefault"><span class="switch"></span></label></div>
+     <div class="setting-row"><div><b>Normal search delay</b><span>Wait time (ms) while typing</span></div><select data-setting="searchDebounceMs" data-type="num"><option value="100">100 ms</option><option value="200">200 ms</option><option value="350">350 ms</option><option value="500">500 ms</option></select></div>
+     <div class="setting-row"><div><b>Smart search delay</b><span>Wait time (ms) before querying Groq</span></div><select data-setting="smartDebounceMs" data-type="num"><option value="300">300 ms</option><option value="650">650 ms</option><option value="900">900 ms</option><option value="1200">1200 ms</option></select></div>
+     <hr class="settings-sep">
+     <div class="setting-row">
+      <div><b>Backup &amp; restore</b><span>Saved pages and settings (excludes Groq API key)</span></div>
+      <div class="controls">
+       <button type="button" id="backupExport" class="subtle compact-btn">Export backup</button>
+       <button type="button" id="backupImport" class="subtle compact-btn">Import backup</button>
+       <input type="file" id="backupFile" accept=".json,application/json" hidden>
+      </div>
+     </div>
+     <p id="backupStatus" class="status settings-inline-status" role="status" hidden></p>
+    </section>
+
+    <section data-pane="flow" class="settings-pane" hidden>
+     <div class="setting-row"><div><b>Session gap</b><span>Idle gap splitting sessions and flow groups</span></div><select data-setting="sessionGapMinutes" data-type="num"><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div>
+     <div class="setting-row"><div><b>Hub site gap</b><span>Max gap for unrelated same-site hub grouping</span></div><select data-setting="hubGapMinutes" data-type="num"><option value="2">2 min</option><option value="5">5 min</option><option value="8">8 min</option><option value="12">12 min</option><option value="20">20 min</option></select></div>
+     <div class="setting-row"><div><b>Max heading words</b><span>Upper limit for Flow card titles</span></div><select data-setting="maxGroupLabelWords" data-type="num"><option value="3">3 words</option><option value="4">4 words</option><option value="5">5 words</option><option value="6">6 words</option></select></div>
+     <div class="setting-row"><div><b>Preview links per card</b><span>Pages listed before expanding a group</span></div><select data-setting="linksPerCard" data-type="num"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></div>
+     <div class="setting-row"><div><b>Max tabs for Open all</b><span>Cap when resuming a Flow group</span></div><select data-setting="maxOpenTabs" data-type="num"><option value="3">3</option><option value="5">5</option><option value="8">8</option><option value="10">10</option><option value="15">15</option></select></div>
+     <div class="setting-row"><div><b>Confirm Open all above</b><span>Prompt before opening more than N tabs</span></div><select data-setting="confirmOpenTabsOver" data-type="num"><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="10">10</option></select></div>
+     <div class="setting-row"><div><b>Rabbit hole min hops</b><span>Minimum chain depth to flag a trail</span></div><select data-setting="rabbitMinDepth" data-type="num"><option value="2">2 hops</option><option value="3">3 hops</option><option value="4">4 hops</option></select></div>
+     <div class="setting-row"><div><b>Default replay speed</b><span>Initial playback speed in Time-travel replay</span></div><select data-setting="replaySpeed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+     <div class="setting-row"><div><b>Show card action buttons</b><span>Show quiet View trail &amp; Open all buttons</span></div><label class="toggle-switch"><input type="checkbox" data-setting="showFlowGroupActions"><span class="switch"></span></label></div>
+    </section>
+
+    <section data-pane="stats" class="settings-pane" hidden>
+     <div class="setting-row"><div><b>Default statistics period</b><span>Initial period selected in Statistics</span></div><select data-setting="defaultStatsRange"><option value="week">Last 7 days</option><option value="month">Last 30 days</option><option value="year">This year</option><option value="all">All history</option></select></div>
+     <div class="setting-row"><div><b>Compare by default</b><span>Enable previous-period comparison on load</span></div><label class="toggle-switch"><input type="checkbox" data-setting="compareDefault"><span class="switch"></span></label></div>
+     <div class="setting-row"><div><b>Most visited sites limit</b><span>Number of sites shown in the ranking</span></div><select data-setting="topSitesLimit" data-type="num"><option value="5">5</option><option value="8">8</option><option value="10">10</option><option value="12">12</option><option value="20">20</option><option value="30">30</option></select></div>
+     <div class="setting-row"><div><b>Co-occurrence graph nodes</b><span>Max websites plotted in the network</span></div><select data-setting="cooccurrenceNodes" data-type="num"><option value="6">6</option><option value="8">8</option><option value="10">10</option><option value="12">12</option><option value="16">16</option></select></div>
+     <div class="setting-row"><div><b>Site transitions limit</b><span>Rows shown in Common site transitions</span></div><select data-setting="transitionsLimit" data-type="num"><option value="5">5</option><option value="8">8</option><option value="10">10</option><option value="15">15</option><option value="20">20</option></select></div>
+     <div class="setting-row"><div><b>Expand full details by default</b><span>Open time patterns and rankings automatically</span></div><label class="toggle-switch"><input type="checkbox" data-setting="expandDetailsDefault"><span class="switch"></span></label></div>
+    </section>
+
+    <section data-pane="ai" class="settings-pane" hidden>
+     <form id="aiForm" class="settings-ai-form">
+      <p class="note">Optional Groq integration. Free tier only, with no paid fallback. Key stays in extension-local storage.</p>
+      <label class="field">Groq API key<input id="groqKey" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false"></label>
+      <div id="aiMeta" class="ai-meta" hidden></div>
+      <p id="aiStatus" class="status" role="status"></p>
+      <div class="controls ai-key-actions">
+       <button type="button" id="aiClear" class="subtle danger-subtle" hidden>Remove key</button>
+       <button type="submit" class="primary compact-btn">Verify &amp; save key</button>
+      </div>
+     </form>
+     <hr class="settings-sep">
+     <div class="setting-row"><div><b>Preferred Groq model</b><span>Re-verify key to switch if available</span></div><select data-setting="preferredModel"><option value="auto">Auto (fastest free)</option><option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option><option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option><option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option><option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option></select></div>
+     <div class="setting-row"><div><b>Daily request cap</b><span>Local safety limit across all AI features</span></div><select data-setting="dailyCloudLimit" data-type="num"><option value="20">20 / day</option><option value="50">50 / day</option><option value="75">75 / day</option><option value="100">100 / day</option></select></div>
+     <div class="setting-row"><div><b>Max visits for Flow AI</b><span>Cap sent when describing a day</span></div><select data-setting="aiFlowMaxVisits" data-type="num"><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option><option value="240">240</option></select></div>
+     <div class="setting-row"><div><b>Flow AI batch size</b><span>Smaller batches stay safer under TPM caps</span></div><select data-setting="aiFlowBatchSize" data-type="num"><option value="20">20</option><option value="30">30</option><option value="40">40</option><option value="50">50</option></select></div>
+     <div class="setting-row"><div><b>Sample size for daily recap</b><span>Max visits summarized by Roast my day</span></div><select data-setting="aiRoastMaxVisits" data-type="num"><option value="40">40</option><option value="80">80</option><option value="120">120</option><option value="160">160</option></select></div>
+     <div class="setting-row"><div><b>Confirm before sending to Groq</b><span>Show disclosure dialog for Flow &amp; recap</span></div><label class="toggle-switch"><input type="checkbox" data-setting="confirmBeforeCloud"><span class="switch"></span></label></div>
+    </section>
+
+    <section data-pane="appearance" class="settings-pane" hidden>
+     <div class="setting-row"><div><b>Density</b><span>Row padding and vertical rhythm</span></div><select data-setting="density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="spacious">Spacious</option></select></div>
+     <div class="setting-row"><div><b>Accent color</b><span>Highlights, active nav and chart primary</span></div><select data-setting="accent"><option value="mint">Mint</option><option value="lavender">Lavender</option><option value="sky">Sky</option><option value="amber">Amber</option><option value="mono">Monochrome</option></select></div>
+     <div class="setting-row"><div><b>Text scale</b><span>Overall interface font size</span></div><select data-setting="fontScale"><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option><option value="105">105%</option><option value="110">110%</option></select></div>
+     <div class="setting-row"><div><b>Reduce motion</b><span>Disable UI hover/slide transitions</span></div><label class="toggle-switch"><input type="checkbox" data-setting="reduceMotion"><span class="switch"></span></label></div>
+    </section>
+   </div>
+   <div class="settings-foot">
+    <span class="muted">Resets keep saved pages &amp; Groq key.</span>
+    <div class="controls">
+     <button type="button" id="resetSectionBtn" class="subtle compact-btn">Reset section</button>
+     <button type="button" id="resetAllBtn" class="subtle danger-subtle compact-btn">Reset all defaults</button>
+     <button type="button" id="settingsDone" class="primary compact-btn">Done</button>
+    </div>
+   </div>
+  </div>
+ </div>
+</dialog>
+
+<dialog id="flowConfirmDialog">
+ <h2 id="flowConfirmTitle">Send activity summary to Groq?</h2>
+ <p id="flowConfirmText" class="note"></p>
+ <p id="flowConfirmSub" class="note">Only cleaned page titles, hostnames, minute-level times and adjacency flags are sent. Full URLs, query parameters and page contents are never sent.</p>
+ <div class="controls"><button type="button" id="flowConfirmCancel" class="subtle">Cancel</button><button type="button" id="flowConfirmSend" class="primary">Send to Groq</button></div>
+</dialog>
+
+<dialog id="replayDialog">
+ <div class="modal-head">
+  <div><h2 id="replayTitle">Time-travel replay</h2><span id="replayClock" class="replay-clock"></span></div>
+  <button type="button" id="replayClose" class="icon-button" aria-label="Close replay">×</button>
+ </div>
+ <div id="replayStage" class="svg-stage"></div>
+ <div id="replayCurrent" class="replay-current"></div>
+ <div class="replay-controls">
+  <button type="button" id="replayPrev" class="subtle compact-btn" aria-label="Previous visit">‹</button>
+  <button type="button" id="replayPlay" class="primary compact-btn">Play</button>
+  <button type="button" id="replayNext" class="subtle compact-btn" aria-label="Next visit">›</button>
+  <input id="replaySlider" type="range" min="0" max="0" value="0" aria-label="Replay timeline">
+  <select id="replaySpeed" aria-label="Playback speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+  <span id="replayCounter" class="muted replay-counter">0 / 0</span>
+ </div>
+</dialog>
+
+<dialog id="rabbitDialog">
+ <div class="modal-head">
+  <div><h2 id="rabbitTitle">Rabbit hole trail</h2><span id="rabbitMeta" class="muted"></span></div>
+  <button type="button" id="rabbitClose" class="icon-button" aria-label="Close trail">×</button>
+ </div>
+ <div id="rabbitPicker" class="chip-row" hidden></div>
+ <div id="rabbitStage" class="svg-stage rabbit-stage"></div>
+</dialog>
+
+<dialog id="confirmDialog">
+ <h2 id="confirmTitle">Confirm action</h2>
+ <p id="confirmMessage" class="note"></p>
+ <div id="confirmExtra" class="confirm-extra" hidden></div>
+ <div class="controls"><button type="button" id="confirmCancel" class="subtle">Cancel</button><button type="button" id="confirmOk" class="primary">Confirm</button></div>
+</dialog>
+
+<dialog id="clearRangeDialog">
+ <h2>Delete history range</h2>
+ <p class="note">Permanently removes matching visits from your browser history. This cannot be undone.</p>
+ <label class="field">Time range<select id="clearRangeSelect"><option value="hour">Last hour</option><option value="today">Today</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option><option value="custom">Custom range</option></select></label>
+ <div class="date-controls" id="clearRangeDates" hidden><label>From <input type="date" id="clearFrom"></label><label>Through <input type="date" id="clearThrough"></label><label class="check-row inline-check"><input type="checkbox" id="clearSpecifyTime"><span>Specify time</span></label></div>
+ <label class="check-row"><input type="checkbox" id="clearAlsoSaved"><span>Also remove matching pages from Saved</span></label>
+ <p id="clearRangeStatus" class="status" role="status"></p>
+ <div class="controls"><button type="button" id="clearRangeCancel" class="subtle">Cancel</button><button type="button" id="clearRangeConfirm" class="subtle danger-solid">Delete history</button></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

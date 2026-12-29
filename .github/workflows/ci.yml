@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Syntax check scripts
+        run: |
+          node --check engine.js
+          node --check app.js
+
+      - name: Validate manifest.json (MV3)
+        run: |
+          node -e "const fs = require('fs'); const m = JSON.parse(fs.readFileSync('manifest.json', 'utf8')); if (m.manifest_version !== 3) throw new Error('Expected manifest_version 3'); for (const k of ['name', 'version', 'chrome_url_overrides']) { if (!m[k]) throw new Error('Missing required field: ' + k); } if (!m.chrome_url_overrides.history) throw new Error('Missing chrome_url_overrides.history'); console.log('manifest.json OK:', m.name, m.version, 'MV' + m.manifest_version);"
+
+      - name: Run tests
+        run: node --test tests/*.test.cjs

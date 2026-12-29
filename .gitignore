@@ -1,0 +1,24 @@
+# Private agent / handoff notes
+GEMINI.md
+HANDOFF.md
+
+# Environment & secrets
+.env
+.env.*
+
+# Dependencies & test output
+node_modules/
+coverage/
+*.log
+
+# Extension packages & signing keys
+*.zip
+*.crx
+*.pem
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
